@@ -1,0 +1,17 @@
+# Ignore compiled files
+bin/
+*.class
+
+# Ignore data files (optional)
+patients.txt
+doctors.txt
+appointments.txt
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
