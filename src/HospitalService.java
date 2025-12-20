@@ -23,16 +23,15 @@ public class HospitalService {
             String line;
             while ((line = br.readLine()) != null) {
                 String[] d = line.split(",");
-                int id = Integer.parseInt(d[0]);
-                String name = d[1];
-                int age = Integer.parseInt(d[2]);
-                String gender = d[3];
-                String phone = d[4];
-                String disease = d[5];
-                list.add(new Patient(id, name, age, gender, phone, disease));
+                list.add(new Patient(
+                        Integer.parseInt(d[0]),
+                        d[1],
+                        Integer.parseInt(d[2]),
+                        d[3],
+                        d[4],
+                        d[5]));
             }
         } catch (FileNotFoundException e) {
-            // first time, ignore
         } catch (Exception e) {
             System.out.println("Error loading patients: " + e.getMessage());
         }
@@ -45,13 +44,14 @@ public class HospitalService {
             String line;
             while ((line = br.readLine()) != null) {
                 String[] d = line.split(",");
-                int id = Integer.parseInt(d[0]);
-                String name = d[1];
-                String spec = d[2];
-                list.add(new Doctor(id, name, spec));
+                list.add(new Doctor(
+                        Integer.parseInt(d[0]),
+                        d[1],
+                        d[2],
+                        d[3],
+                        d[4]));
             }
         } catch (FileNotFoundException e) {
-            // ignore
         } catch (Exception e) {
             System.out.println("Error loading doctors: " + e.getMessage());
         }
@@ -64,12 +64,14 @@ public class HospitalService {
             String line;
             while ((line = br.readLine()) != null) {
                 String[] d = line.split(",");
-                int id = Integer.parseInt(d[0]);
-                int patientId = Integer.parseInt(d[1]);
-                int doctorId = Integer.parseInt(d[2]);
-                String date = d[3];
-                String time = d[4];
-                list.add(new Appointment(id, patientId, doctorId, date, time));
+                Appointment a = new Appointment(
+                        Integer.parseInt(d[0]),
+                        Integer.parseInt(d[1]),
+                        Integer.parseInt(d[2]),
+                        d[3],
+                        d[4]);
+                a.setStatus(d[5]);
+                list.add(a);
             }
         } catch (FileNotFoundException e) {
         } catch (Exception e) {
@@ -112,21 +114,15 @@ public class HospitalService {
     }
 
     public int generatePatientId() {
-        if (patients.isEmpty())
-            return 1001;
-        return patients.get(patients.size() - 1).getId() + 1;
+        return patients.isEmpty() ? 1001 : patients.get(patients.size() - 1).getId() + 1;
     }
 
     public int generateDoctorId() {
-        if (doctors.isEmpty())
-            return 201;
-        return doctors.get(doctors.size() - 1).getId() + 1;
+        return doctors.isEmpty() ? 201 : doctors.get(doctors.size() - 1).getId() + 1;
     }
 
     public int generateAppointmentId() {
-        if (appointments.isEmpty())
-            return 5001;
-        return appointments.get(appointments.size() - 1).getId() + 1;
+        return appointments.isEmpty() ? 5001 : appointments.get(appointments.size() - 1).getId() + 1;
     }
 
     public void addPatient(Patient p) {
@@ -136,10 +132,6 @@ public class HospitalService {
     }
 
     public void viewPatients() {
-        if (patients.isEmpty()) {
-            System.out.println("No patients found.");
-            return;
-        }
         patients.forEach(System.out::println);
     }
 
@@ -153,6 +145,19 @@ public class HospitalService {
         System.out.println("Patient not found.");
     }
 
+    public void filterPatientsByDisease(String disease) {
+        boolean found = false;
+        for (Patient p : patients) {
+            if (p.getDisease().equalsIgnoreCase(disease)) {
+                System.out.println(p);
+                found = true;
+            }
+        }
+        if (!found) {
+            System.out.println("No patients found with disease: " + disease);
+        }
+    }
+
     public void addDoctor(Doctor d) {
         doctors.add(d);
         saveDoctors();
@@ -160,69 +165,55 @@ public class HospitalService {
     }
 
     public void viewDoctors() {
-        if (doctors.isEmpty()) {
-            System.out.println("No doctors found.");
-            return;
-        }
         doctors.forEach(System.out::println);
     }
 
-    public void searchDoctor(int id) {
+    public boolean isDoctorAvailable(int doctorId, String day) {
         for (Doctor d : doctors) {
-            if (d.getId() == id) {
-                System.out.println(d);
-                return;
+            if (d.getId() == doctorId &&
+                    d.getAvailableDays().toLowerCase().contains(day.toLowerCase())) {
+                return true;
             }
         }
-        System.out.println("Doctor not found.");
+        return false;
     }
 
     public void bookAppointment(int patientId, int doctorId, String date, String time) {
-        boolean patientExists = false;
-        for (Patient p : patients) {
-            if (p.getId() == patientId) {
-                patientExists = true;
-                break;
-            }
-        }
-        if (!patientExists) {
-            System.out.println("Patient not found, cannot book appointment.");
+
+        if (!isDoctorAvailable(doctorId, date)) {
+            System.out.println("Doctor not available on this day.");
             return;
         }
-        boolean doctorExists = false;
-        for (Doctor d : doctors) {
-            if (d.getId() == doctorId) {
-                doctorExists = true;
-                break;
-            }
-        }
-        if (!doctorExists) {
-            System.out.println("Doctor not found, cannot book appointment.");
-            return;
-        }
+
         for (Appointment a : appointments) {
             if (a.getDoctorId() == doctorId &&
-                    a.getDate().equalsIgnoreCase(date) &&
-                    a.getTime().equalsIgnoreCase(time)) {
-                System.out.println("This slot is already booked for this doctor!");
+                    a.getDate().equals(date) &&
+                    a.getTime().equals(time) &&
+                    a.getStatus().equals("BOOKED")) {
+                System.out.println("Slot already booked!");
                 return;
             }
         }
 
-        int appId = generateAppointmentId();
-        Appointment ap = new Appointment(appId, patientId, doctorId, date, time);
-        appointments.add(ap);
+        int id = generateAppointmentId();
+        appointments.add(new Appointment(id, patientId, doctorId, date, time));
         saveAppointments();
-        System.out.println("Appointment booked! Appointment ID: " + appId);
+        System.out.println("Appointment booked! ID: " + id);
+    }
+
+    public void cancelAppointment(int appointmentId) {
+        for (Appointment a : appointments) {
+            if (a.getId() == appointmentId) {
+                a.setStatus("CANCELLED");
+                saveAppointments();
+                System.out.println("Appointment cancelled successfully.");
+                return;
+            }
+        }
+        System.out.println("Appointment not found.");
     }
 
     public void viewAppointments() {
-        if (appointments.isEmpty()) {
-            System.out.println("No appointments found.");
-            return;
-        }
-        for (Appointment a : appointments) {
-            System.out.println(a);
-        }
+        appointments.forEach(System.out::println);
     }
 }

@@ -1,9 +1,11 @@
 public class Appointment {
+
     private int id;
     private int patientId;
     private int doctorId;
     private String date;
     private String time;
+    private String status;
 
     public Appointment(int id, int patientId, int doctorId, String date, String time) {
         this.id = id;
@@ -11,6 +13,7 @@ public class Appointment {
         this.doctorId = doctorId;
         this.date = date;
         this.time = time;
+        this.status = "BOOKED";
     }
 
     public int getId() {
@@ -33,8 +36,16 @@ public class Appointment {
         return time;
     }
 
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
     @Override
     public String toString() {
-        return id + "," + patientId + "," + doctorId + "," + date + "," + time;
+        return id + "," + patientId + "," + doctorId + "," + date + "," + time + "," + status;
     }
 }
